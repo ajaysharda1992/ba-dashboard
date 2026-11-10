@@ -185,6 +185,7 @@ footer.site-footer{ color:inherit; }
     <button class="btn2" id="tabMom" onclick="showTab('mom')" style="opacity:.55;">🔥 Momentum</button>
     <button class="btn2" id="tabLiq" onclick="showTab('liq')" style="opacity:.55;">💧 Liquidity</button>
     <button class="btn2" id="tabBot" onclick="showTab('bot')" style="opacity:.55;">🤖 Bot</button>
+    <button class="btn2" id="tabPhoton" onclick="showTab('photon')" style="opacity:.55;">🧠 Photon</button>
   </div></div>
   <a class="nav-join" href="#join">JOIN</a>
 </div></nav>
@@ -470,6 +471,24 @@ footer.site-footer{ color:inherit; }
       <div id="botReportFunnel" style="text-align:center;color:#8B94A7;font-size:12.5px;line-height:2;padding:0 10px;"></div>
       <div class="meta" style="margin-top:8px;">D=ideal P1 &middot; A=limit at P1 &middot; B=basis-adjusted &middot; C=market at signal (assumed-fill model, labeled) &middot; gates: score &ge;6/16 &middot; vol floor $25M &middot; counter-trend &ge;11 &middot; 2-close BOS &middot; stop &ge;0.5 ATR &middot; sweep &ge;0.25 ATR &middot; rel-mom ±2% &middot; abs-mom ±3% &middot; 15m-EMA trend gate &middot; close-based stop &middot; 15m-EMA trend gate &middot; close-based stop (die on close beyond P3) &middot; no lock - runner to 2R TP &middot; order expires if TP consumed or price leaves 1.5 ATR</div>
     </div>
+  </div>
+  <div id="photonArea" style="display:none;">
+    <div style="text-align:center;color:#8B94A7;font-size:12.5px;margin:12px 0 2px;" id="photonStatus">Photon SMC engine — 4H structure + 15m CHoCH cascade</div>
+    <div style="display:flex;justify-content:center;align-items:center;gap:12px;margin:6px 0 2px;"><span style="color:#8B94A7;font-size:12px;">📡 every signal also lands on Telegram in real time · this page refreshes with the bot feed</span><button class="btn2" style="padding:6px 14px;font-size:11px;" onclick="loadBotData()">⟳ REFRESH</button></div>
+    <div id="photonSummary" style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:14px 0;"></div>
+    <div class="panel-title" style="font-size:13px;">🧠 Active Signals</div>
+    <div class="tblwrap"><table id="photonOpenTbl" style="display:none;">
+      <thead><tr><th>Coin</th><th>Dir</th><th>Grade</th><th>Entry · SL · TP</th><th>R:R</th><th>State</th><th>Why (justification)</th></tr></thead>
+      <tbody id="photonOpenRows"></tbody>
+    </table></div>
+    <div id="photonOpenEmpty" style="display:none;text-align:center;color:#5C6577;padding:12px;font-size:13px;">No active Photon signals — the filters are quiet (that's the point)</div>
+    <div class="panel-title" style="font-size:13px;margin-top:22px;">📋 Photon History</div>
+    <div class="tblwrap"><table id="photonHistTbl" style="display:none;">
+      <thead><tr><th>Coin</th><th>Dir</th><th>Grade</th><th>Result</th><th>R</th><th>Closed</th></tr></thead>
+      <tbody id="photonHistRows"></tbody>
+    </table></div>
+    <div id="photonExpand" style="text-align:center;margin:8px 0;"></div>
+    <div class="meta" style="margin-top:10px;">PHOTON SMC — 4H trend + fresh BOS (body close) &rarr; pullback into discount/premium at the STRONG point &rarr; 15m CHoCH confirms the shift &rarr; EM1 resting limit / EM3 at-market at the refined POI (50% of the CHoCH leg) &rarr; SL beyond the POI extreme &rarr; TP at the WEAK 4H point (draw on liquidity) &middot; Grade A = inducement + sweep-in-creation + deep discount &middot; min R:R 2.0 &middot; paper tracking only, no orders</div>
   </div>
 </div>
 
@@ -1199,7 +1218,7 @@ function scheduleLiq(){
 
 
 // ===== 📋 SIGNAL LEDGER (auto trade journal) =====
-let SIG_HIST=[], LEDGER_EXPAND={sig:false,qml:false,bot:false,botq:false,liqsim:false,sweepsim:false};
+let SIG_HIST=[], LEDGER_EXPAND={sig:false,qml:false,bot:false,botq:false,liqsim:false,sweepsim:false,photon:false};
 function saveScanCache(){ try{ localStorage.setItem('ba_lastscan', JSON.stringify({hits:lastScanHits.slice(0,60), time:Date.now()})); }catch(e){} }
 function saveQmlCache(){ try{ localStorage.setItem('ba_lastqml', JSON.stringify({hits:lastQmlHits.slice(0,60), time:Date.now()})); }catch(e){} }
 function loadSigHist(){ try{ SIG_HIST=JSON.parse(localStorage.getItem('ba_sighist'))||[]; }catch(e){ SIG_HIST=[]; } }
@@ -1507,7 +1526,7 @@ const fakePnl=(d.history||[]).filter(h=>{
       document.getElementById('botQmlSigStatus').textContent='VPS QML bot: '+qs.length+' pattern(s) on 15m · scanned '+qs[0].t+' IST · refreshes every 30 min';
     } else {
       qTbl.style.display='none';
-      document.getElementById('botQmlSigStatus').textContent='VPS QML bot: no patterns at last scan — refreshes every 30 min';
+      document.getElementById('botQmlSigStatus').textContent='VPS QML engine retired — no longer scanning (only trades opened before retirement are still managed) · all new signals come from 🧠 Photon';
     }
   }
   // ---- LIQ SIM ($500 live-mirror) ----
@@ -1601,15 +1620,70 @@ const fakePnl=(d.history||[]).filter(h=>{
       document.getElementById('botSigStatus').textContent='VPS bot: '+ss.length+' signal(s) from '+ss[0].t+' IST · bot file updated '+(d.updated||'').slice(11,16)+' IST';
     } else {
       sTbl.style.display='none';
-      document.getElementById('botSigStatus').textContent='No signals at the last 4H close · bot file updated '+(d.updated||'').slice(11,16)+' IST · scans every 4H';
+      document.getElementById('botSigStatus').textContent='VPS 4H sweep engine retired — no longer scanning (only trades opened before retirement are still managed) · all new signals come from 🧠 Photon · bot file updated '+(d.updated||'').slice(11,16)+' IST';
     }
   }
+  try{ renderPhoton(d); }catch(e){ console.error('photon view error', e); }
 }
-setInterval(()=>{ if(document.getElementById('botArea').style.display==='block') loadBotData(); }, 1800000);
+// ===== 🧠 PHOTON SMC TAB (reads the photon book from the bot JSON) =====
+function renderPhoton(d){
+  const st=document.getElementById('photonStatus');
+  if(!st) return;
+  const ph=d.photon;
+  if(!ph){ st.textContent='Photon SMC engine — waiting for the first bot publish (VPS scans every 15 min at :04/:19/:34/:49)'; return; }
+  const pos=ph.positions||[], hist=ph.history||[];
+  const tps=hist.filter(h=>h.result==='TP').length, sls=hist.filter(h=>h.result==='SL').length;
+  const sumR=hist.reduce((a,h)=>a+(h.resultR||0),0);
+  const win=(tps+sls)>0?Math.round(tps/(tps+sls)*100):null;
+  document.getElementById('photonSummary').innerHTML=
+    sumCard('Paper Equity','$'+Math.round(ph.equity!=null?ph.equity:1000))+
+    sumCard('Active',pos.length)+
+    sumCard('Closed',hist.length)+
+    sumCard('Win %',win!==null?win+'%':'—')+
+    sumCard('Total R',(sumR>=0?'+':'')+sumR.toFixed(1)+'R',sumR>=0);
+  st.textContent='Photon SMC engine live · signals + paper tracking (no orders) · book updated '+(ph.t||'').slice(11,16)+' IST · scans every 15 min';
+  const ot=document.getElementById('photonOpenTbl'), orr=document.getElementById('photonOpenRows'), oe=document.getElementById('photonOpenEmpty');
+  if(pos.length){
+    orr.innerHTML=pos.map(o=>{
+      const LONG=o.dir==='LONG';
+      const risk=Math.abs(o.entry-o.sl)||1e-9;
+      const px=LIVE_PRICES[(o.sym||'').replace('USDT','')];
+      let live='';
+      if(px&&o.state==='OPEN'){ const r=(LONG?px-o.entry:o.entry-px)/risk; live='<br><span style="color:'+(r>=0?'#2ecc71':'#E5484D')+';font-weight:700;">live '+(r>=0?'+':'')+r.toFixed(2)+'R</span>'; }
+      const why=(o.reasons||[]).map(r=>'• '+r).join('<br>');
+      return `<tr><td class="coin">${(o.sym||'').replace('USDT','')}</td>
+       <td class="${LONG?'bull':'bear'}" style="font-weight:700;">${LONG?'🟢 LONG':'🔴 SHORT'}</td>
+       <td>${o.grade==='A'?'<span style="color:#f5d76e;font-weight:800;">👑 A</span>':'<span style="color:#9aa5b1;">B</span>'} <span style="color:#5C6577;font-size:10px;">${o.model||''}</span></td>
+       <td class="num">${fmtP(o.entry)} · <span style="color:#E5484D;">${fmtP(o.sl)}</span> · <span style="color:#2FBF71;">${fmtP(o.tp)}</span>${live}</td>
+       <td class="num">${o.rr!=null?(+o.rr).toFixed(1):'—'}</td>
+       <td style="white-space:nowrap;font-size:12px;">${o.state==='OPEN'?'<span style="color:#2FBF71;font-weight:700;">🟢 FILLED</span>':'<span style="color:#C9A227;">⏳ resting limit</span>'}</td>
+       <td style="font-size:11px;color:#8B94A7;line-height:1.7;max-width:280px;text-align:left;">${why}</td></tr>`;
+    }).join('');
+    ot.style.display='table'; oe.style.display='none';
+  } else { ot.style.display='none'; oe.style.display='block'; }
+  const ht=document.getElementById('photonHistTbl'), hr=document.getElementById('photonHistRows');
+  if(hist.length){
+    const showAll=LEDGER_EXPAND.photon;
+    hr.innerHTML=(showAll?hist.slice(-60):hist.slice(-8)).reverse().map(h=>{
+      const LONG=h.dir==='LONG'; const good=(h.resultR||0)>0;
+      const emo={TP:'✅',SL:'❌',TIME:'⏱',EXPIRED:'⌛',MISSED:'🏃',CANCELLED:'🚫'}[h.result]||'•';
+      return `<tr><td class="coin">${(h.sym||'').replace('USDT','')}</td>
+       <td class="${LONG?'bull':'bear'}">${LONG?'▲ LONG':'▼ SHORT'}</td>
+       <td>${h.grade||''}</td>
+       <td style="color:${good?'#2ecc71':(h.resultR||0)<0?'#E5484D':'#8B94A7'};font-weight:700;">${emo} ${h.result||''}</td>
+       <td class="num" style="color:${good?'#2ecc71':(h.resultR||0)<0?'#E5484D':'#8B94A7'};">${(h.resultR>=0?'+':'')+(h.resultR||0)}R</td>
+       <td class="num" style="font-size:11px;">${h.exitTime||''}</td></tr>`;
+    }).join('');
+    ht.style.display='table';
+    const ex=document.getElementById('photonExpand');
+    if(ex) ex.innerHTML=hist.length>8?`<button class="btn2" style="font-size:11px;padding:6px 14px;" onclick="LEDGER_EXPAND.photon=!LEDGER_EXPAND.photon; renderBot();">${showAll?'▲ Collapse':'▼ Show all '+hist.length}</button>`:'';
+  } else { ht.style.display='none'; const ex2=document.getElementById('photonExpand'); if(ex2) ex2.innerHTML=''; }
+}
+setInterval(()=>{ if(document.getElementById('botArea').style.display==='block'||document.getElementById('photonArea').style.display==='block') loadBotData(); }, 1800000);
 setInterval(()=>{ try{ if(BOT_DATA) renderBot(); }catch(e){} }, 60000);
 async function refreshBotMarks(){
   if(!BOT_DATA) return;
-  const ops=(BOT_DATA.open||[]).concat((BOT_DATA.qml&&BOT_DATA.qml.open)||[]);
+  const ops=(BOT_DATA.open||[]).concat((BOT_DATA.qml&&BOT_DATA.qml.open)||[]).concat((BOT_DATA.photon&&BOT_DATA.photon.positions)||[]);
   if(!ops.length){ renderBot(); return; }
   const syms=ops.map(o=>'"'+o.sym+'"').join(',');
   try{
@@ -1619,7 +1693,7 @@ async function refreshBotMarks(){
   }catch(e){}
   renderBot();
 }
-setInterval(()=>{ if(BOT_DATA && document.getElementById('botArea').style.display==='block') refreshBotMarks(); }, 60000);
+setInterval(()=>{ if(BOT_DATA && (document.getElementById('botArea').style.display==='block'||document.getElementById('photonArea').style.display==='block')) refreshBotMarks(); }, 60000);
 setInterval(()=>{ try{ loadLiqHist(); checkLiqLedgerLive(); }catch(e){} }, 30000);
 async function refreshQmlMarks(){
   if(!lastQmlHits.length) return;
@@ -2224,7 +2298,8 @@ function showTab(t){
   document.getElementById('momArea').style.display=t==='mom'?'block':'none';
   document.getElementById('liqArea').style.display=t==='liq'?'block':'none';
   document.getElementById('botArea').style.display=t==='bot'?'block':'none';
-  if(t==='bot') loadBotData();
+  document.getElementById('photonArea').style.display=t==='photon'?'block':'none';
+  if(t==='bot'||t==='photon') loadBotData();
   if(t==='mkt' && !marketScanning && Date.now()-(window.MKT_LAST||0)>10*60000) runMarket(false);
   document.getElementById('tabSweep').style.opacity=t==='sweep'?'1':'.55';
   document.getElementById('tabQml').style.opacity=t==='qml'?'1':'.55';
@@ -2232,6 +2307,7 @@ function showTab(t){
   document.getElementById('tabMom').style.opacity=t==='mom'?'1':'.55';
   document.getElementById('tabLiq').style.opacity=t==='liq'?'1':'.55';
   document.getElementById('tabBot').style.opacity=t==='bot'?'1':'.55';
+  document.getElementById('tabPhoton').style.opacity=t==='photon'?'1':'.55';
   if(t==='liq' && !liqScanning && Date.now()-(window.LIQ_LAST||0)>10*60000) runLiq(false);
   loadLiqHist(); try{ applyViewLiqHist(); }catch(e){}
   if(t==='qml'){ loadQmlHist(); applyViewQmlHist(); if(!qmlScanning && Date.now()-(window.QML_LAST||0)>10*60000) runQml(false); }
@@ -2240,6 +2316,7 @@ function showTab(t){
     t==='qml'  ? '👆 the summary above is for 4H sweeps — 🎯 QML results are in this tab below' :
     t==='mkt'  ? '👆 the summary above is for 4H sweeps — 📊 All Coins results are in this tab below' :
     t==='mom'  ? '👆 the summary above is for 4H sweeps — 🔥 Momentum results are in this tab below' :
+    t==='photon'? '🧠 Photon SMC signals — every signal also lands on Telegram in real time with full reasoning' :
                  '👆 the summary above is for 4H sweeps — 💧 Liquidity results are in this tab below';
 }
 let qmlFilter='all';   // default: show all patterns; use the dropdown for 'tradeable now' (AT LEVEL only)
