@@ -402,7 +402,7 @@ footer.site-footer{ color:inherit; }
   </div>
   <div id="botArea" style="display:none;">
     <div style="text-align:center;color:#8B94A7;font-size:12.5px;margin:12px 0 2px;" id="botStatus">Loading bot trades…</div>
-    <div style="display:flex;justify-content:center;align-items:center;gap:12px;margin:6px 0 2px;"><span style="color:#8B94A7;font-size:12px;">⏱ next auto-scan in <b id="botClock" style="color:#f5d76e;font-variant-numeric:tabular-nums;">--:--</b> <span style="color:#5C6577;">(every 30 min from GitHub)</span></span><button class="btn2" style="padding:6px 14px;font-size:11px;" onclick="loadBotData()">⟳ REFRESH</button></div>
+    <div style="display:flex;justify-content:center;align-items:center;gap:12px;margin:6px 0 2px;"><span style="color:#8B94A7;font-size:12px;">⏱ next auto-scan in <b id="botClock" style="color:#f5d76e;font-variant-numeric:tabular-nums;">--:--</b> <span style="color:#5C6577;">(every 15 min from GitHub)</span></span><button class="btn2" style="padding:6px 14px;font-size:11px;" onclick="loadBotData()">⟳ REFRESH</button></div>
     <div class="panel-title" style="font-size:13px;display:none;">⚡ 4H Sweep Bot — PAPER &#8377; · max 6</div>
     <div id="botSummary" style="display:none;flex-wrap:wrap;gap:12px;justify-content:center;margin:14px 0;"></div>
     <div class="panel-title" style="font-size:13px;display:none;">Open Positions</div>
@@ -476,6 +476,7 @@ footer.site-footer{ color:inherit; }
     <div style="text-align:center;color:#8B94A7;font-size:12.5px;margin:12px 0 2px;" id="photonStatus">Photon SMC engine — 4H structure + 15m CHoCH cascade</div>
     <div style="display:flex;justify-content:center;align-items:center;gap:12px;margin:6px 0 2px;"><span style="color:#8B94A7;font-size:12px;">📡 every signal also lands on Telegram in real time · this page refreshes with the bot feed</span><button class="btn2" style="padding:6px 14px;font-size:11px;" onclick="loadBotData()">⟳ REFRESH</button></div>
     <div id="photonSummary" style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:14px 0;"></div>
+    <div id="photonFeed" style="max-width:780px;margin:0 auto 12px;"></div>
     <div class="panel-title" style="font-size:13px;">🧠 Active Signals</div>
     <div class="tblwrap"><table id="photonOpenTbl" style="display:none;">
       <thead><tr><th>Coin</th><th>Dir</th><th>Grade</th><th>Entry · SL · TP</th><th>R:R</th><th>State</th><th>Why (justification)</th></tr></thead>
@@ -1641,7 +1642,36 @@ function renderPhoton(d){
     sumCard('Closed',hist.length)+
     sumCard('Win %',win!==null?win+'%':'—')+
     sumCard('Total R',(sumR>=0?'+':'')+sumR.toFixed(1)+'R',sumR>=0);
-  st.textContent='Photon SMC engine live · signals + paper tracking (no orders) · book updated '+(ph.t||'').slice(11,16)+' IST · scans every 15 min';
+  const fn=ph.funnel;
+  if(fn&&fn.evaluated!=null){
+    const FLBL={no_data:'no data',in_position:'already open',cooldown:'cooldown',eval_error:'eval error',no_4h_structure:'no 4H structure',stale_bos:'stale BOS (>48h)',not_in_zone:'not in discount/premium',protected_broken:'level crossed (straight-through)',magnet_no_sweep:'magnet not swept yet',magnet_overshoot:'sweep overshoot',poi_misaligned:'POI misaligned',no_choch_struct:'no 15m structure',no_choch_fresh:'no fresh CHoCH',end_of_move:'end of move',risk_wide:'risk >5%',rr_low:'R:R < 2'};
+    const parts=Object.keys(FLBL).filter(k=>fn[k]).map(k=>fn[k]+' '+FLBL[k]);
+    st.innerHTML='Photon live · book '+(ph.t||'').slice(11,16)+' IST · last scan ('+(fn.t||'').slice(11,16)+'): <b>'+fn.evaluated+'</b> evaluated'+(parts.length?' → '+parts.join(' → '):'')+' → <b style="color:'+(fn.signals?'#2FBF71':'#8B94A7')+';">'+(fn.signals||0)+' signal(s)</b>';
+    const db=ph.daily||{};
+    const dks=Object.keys(db);
+    if(dks.length){
+      const dn=dks.filter(k=>db[k]&&db[k].state==='BEARISH').length, up=dks.filter(k=>db[k]&&db[k].state==='BULLISH').length;
+      st.innerHTML+='<br><span style="font-size:11px;color:#8B94A7;">🧭 Daily bias (CoinDCX universe): <span class="bear" style="font-weight:700;">'+dn+' DOWN</span> · <span class="bull" style="font-weight:700;">'+up+' UP</span> · '+(dks.length-dn-up)+' none — counter-daily signals capped at B, magnets at a daily pool lift to A</span>';
+    }
+  } else {
+    st.textContent='Photon SMC engine live · signals + paper tracking (no orders) · book updated '+(ph.t||'').slice(11,16)+' IST · scans every 15 min';
+  }
+  const feed=document.getElementById('photonFeed');
+  if(feed){
+    const evs=(ph.feed||[]).slice().reverse();
+    feed.innerHTML=evs.length?
+      '<div style="text-align:center;color:#5C6577;font-size:11px;margin:8px 0 4px;">📡 POI RADAR + 🔀 TREND-CROSS FEED (real time, also on Telegram)</div>'+
+      evs.map(e=>{
+        const L=e.dir==='LONG';
+        const badge=e.kind==='RADAR'?'📡':'🔀';
+        return '<div style="display:flex;gap:10px;justify-content:center;align-items:baseline;font-size:12px;color:#c8cfdb;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.05);">'+
+          '<span style="color:#5C6577;white-space:nowrap;">'+(e.t||'').slice(5)+'</span>'+
+          '<span>'+badge+'</span>'+
+          '<span class="coin">'+((e.sym||'').replace('USDT',''))+'</span>'+
+          '<span class="'+(L?'bull':'bear')+'" style="font-weight:700;">'+(L?'🟢 LONG':'🔴 SHORT')+'</span>'+
+          '<span style="color:#8B94A7;">'+(e.text||'')+'</span></div>';
+      }).join(''):'';
+  }
   const ot=document.getElementById('photonOpenTbl'), orr=document.getElementById('photonOpenRows'), oe=document.getElementById('photonOpenEmpty');
   if(pos.length){
     orr.innerHTML=pos.map(o=>{
@@ -1679,7 +1709,7 @@ function renderPhoton(d){
     if(ex) ex.innerHTML=hist.length>8?`<button class="btn2" style="font-size:11px;padding:6px 14px;" onclick="LEDGER_EXPAND.photon=!LEDGER_EXPAND.photon; renderBot();">${showAll?'▲ Collapse':'▼ Show all '+hist.length}</button>`:'';
   } else { ht.style.display='none'; const ex2=document.getElementById('photonExpand'); if(ex2) ex2.innerHTML=''; }
 }
-setInterval(()=>{ if(document.getElementById('botArea').style.display==='block'||document.getElementById('photonArea').style.display==='block') loadBotData(); }, 1800000);
+setInterval(()=>{ if(document.getElementById('botArea').style.display==='block'||document.getElementById('photonArea').style.display==='block') loadBotData(); }, 900000);
 setInterval(()=>{ try{ if(BOT_DATA) renderBot(); }catch(e){} }, 60000);
 async function refreshBotMarks(){
   if(!BOT_DATA) return;
