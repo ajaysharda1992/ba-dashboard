@@ -477,6 +477,7 @@ footer.site-footer{ color:inherit; }
     <div style="display:flex;justify-content:center;align-items:center;gap:12px;margin:6px 0 2px;"><span style="color:#8B94A7;font-size:12px;">📡 every signal also lands on Telegram in real time · this page refreshes with the bot feed</span><button class="btn2" style="padding:6px 14px;font-size:11px;" onclick="loadBotData()">⟳ REFRESH</button></div>
     <div id="photonSummary" style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:14px 0;"></div>
     <div id="photonFeed" style="max-width:780px;margin:0 auto 12px;"></div>
+    <div id="sweep4hFeed" style="max-width:780px;margin:0 auto 12px;"></div>
     <div class="panel-title" style="font-size:13px;">🧠 Active Signals</div>
     <div class="tblwrap"><table id="photonOpenTbl" style="display:none;">
       <thead><tr><th>Coin</th><th>Dir</th><th>Grade</th><th>Entry · SL · TP</th><th>R:R</th><th>State</th><th>Why (justification)</th></tr></thead>
@@ -1670,6 +1671,24 @@ function renderPhoton(d){
           '<span class="coin">'+((e.sym||'').replace('USDT',''))+'</span>'+
           '<span class="'+(L?'bull':'bear')+'" style="font-weight:700;">'+(L?'🟢 LONG':'🔴 SHORT')+'</span>'+
           '<span style="color:#8B94A7;">'+(e.text||'')+'</span></div>';
+      }).join(''):'';
+  }
+  const sw4el=document.getElementById('sweep4hFeed');
+  if(sw4el){
+    const sw4=((d.sweep4h||{}).log)||[];
+    sw4el.innerHTML=sw4.length?
+      '<div style="text-align:center;color:#5C6577;font-size:11px;margin:8px 0 4px;">🧹 4H SWEEP ALERTS (every 4H candle close, also on Telegram)</div>'+
+      sw4.slice().reverse().map(e=>{
+        const L=e.dir==='LONG';
+        const tag=e.align==='WITH'?(e.qualified?'WITH TREND ✅ QUALIFIED':'WITH TREND 👁 WATCH'):(e.align==='CROSS'?(e.major?'CROSS ⚠ EXTREME RAID':'CROSS ⚠ WATCH'):'NO STRUCT');
+        const tc=e.align==='WITH'?'#4ade80':(e.major?'#f87171':'#fbbf24');
+        return '<div style="display:flex;gap:10px;justify-content:center;align-items:baseline;font-size:12px;color:#c8cfdb;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.05);">'+
+          '<span style="color:#5C6577;white-space:nowrap;">'+(e.t||'').slice(5)+'</span>'+
+          '<span>🧹</span>'+
+          '<span class="coin">'+((e.sym||'').replace('USDT',''))+'</span>'+
+          '<span class="'+(L?'bull':'bear')+'" style="font-weight:700;">'+(L?'🟢 LONG':'🔴 SHORT')+'</span>'+
+          '<span style="color:'+tc+';font-size:10px;font-weight:700;white-space:nowrap;">'+tag+'</span>'+
+          '<span style="color:#8B94A7;">E '+e.entry+' | SL '+e.sl+' | TP '+e.tp+'</span></div>';
       }).join(''):'';
   }
   const ot=document.getElementById('photonOpenTbl'), orr=document.getElementById('photonOpenRows'), oe=document.getElementById('photonOpenEmpty');
