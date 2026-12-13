@@ -1682,13 +1682,16 @@ function renderPhoton(d){
         const L=e.dir==='LONG';
         const tag=e.align==='WITH'?(e.qualified?'WITH TREND ✅ QUALIFIED':'WITH TREND 👁 WATCH'):(e.align==='CROSS'?(e.major?'CROSS ⚠ EXTREME RAID':'CROSS ⚠ WATCH'):'NO STRUCT');
         const tc=e.align==='WITH'?'#4ade80':(e.major?'#f87171':'#fbbf24');
-        return '<div style="display:flex;gap:10px;justify-content:center;align-items:baseline;font-size:12px;color:#c8cfdb;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.05);">'+
+        const dq=e.draw_qual?'<span style="color:#4ade80;font-size:10px;font-weight:700;white-space:nowrap;">✅ DRAW '+(e.draw||'')+' '+(e.drawR!=null?e.drawR+'R':'')+'</span>':'<span style="color:#5C6577;font-size:10px;font-weight:700;white-space:nowrap;">⚠ NO DRAW</span>';
+        const prc=e.precise?'<span style="color:#C9A227;font-size:10px;white-space:nowrap;">🎯 limit '+(e.precise.price)+' ('+(e.precise.level)+') 4R '+(e.precise.tp4)+'</span>':'';
+        return '<div style="display:flex;gap:10px;justify-content:center;align-items:baseline;font-size:12px;color:#c8cfdb;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.05);flex-wrap:wrap;">'+
           '<span style="color:#5C6577;white-space:nowrap;">'+(e.t||'').slice(5)+'</span>'+
           '<span>🧹</span>'+
           '<span class="coin">'+((e.sym||'').replace('USDT',''))+'</span>'+
           '<span class="'+(L?'bull':'bear')+'" style="font-weight:700;">'+(L?'🟢 LONG':'🔴 SHORT')+'</span>'+
           '<span style="color:'+tc+';font-size:10px;font-weight:700;white-space:nowrap;">'+tag+'</span>'+
-          '<span style="color:#8B94A7;">E '+e.entry+' | SL '+e.sl+' | TP '+e.tp+'</span></div>';
+          dq+prc+
+          '<span style="color:#8B94A7;">E '+e.entry+' | SL '+e.sl+' | 2R TP '+e.tp+'</span></div>';
       }).join(''):'';
   }
   const ot=document.getElementById('photonOpenTbl'), orr=document.getElementById('photonOpenRows'), oe=document.getElementById('photonOpenEmpty');
